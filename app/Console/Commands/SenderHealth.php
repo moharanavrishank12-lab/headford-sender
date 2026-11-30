@@ -55,16 +55,16 @@ class SenderHealth extends Command
 
             return 0;
         }
-        $from = Account::where('status', 'active')->orderBy('id')->first() ?? Account::orderBy('id')->first();
-        if (! $from) {
+        $fromEmail = Alerts::fromEmail();
+        if (! $fromEmail) {
             $this->warn('Koi ID nahi - report nahi bheji');
 
             return 0;
         }
         try {
-            $g->send($from->email, Mime::build(['from' => $from->email, 'from_name' => 'HeadFord Sender', 'to' => config('sender.report_email'),
+            $g->send($fromEmail, Mime::build(['from' => $fromEmail, 'from_name' => 'HeadFord Sender', 'to' => config('sender.report_email'),
                 'subject' => 'Sender report: '.($ev['sent'] ?? 0).' bheje, '.($ev['positive'] ?? 0).' positive'.($alerts ? ' - '.count($alerts).' dikkat' : ''),
-                'body' => $text, 'msgid' => Mime::msgId($from->email)]));
+                'body' => $text, 'msgid' => Mime::msgId($fromEmail)]));
             $this->info('Report bheji: '.config('sender.report_email'));
         } catch (Throwable $e) {
             $this->error('Report nahi gayi: '.$e->getMessage());

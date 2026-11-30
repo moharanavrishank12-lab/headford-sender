@@ -8,6 +8,8 @@ return [
     'claude_key' => env('CLAUDE_API_KEY'),
     'claude_model' => env('CLAUDE_MODEL', 'claude-haiku-5-5'),
     'report_email' => env('REPORT_EMAIL', 'jiten.headford@gmail.com'),
+    // Report aur alerts is ID se jaate hain (cold ID se nahi). Khaali ho to purana tareeka: pehli cold ID.
+    'report_from' => env('REPORT_FROM'),
     'mark_email' => env('MARK_EMAIL', 'mark@headfordtechnology.biz'),
     'mark_name' => env('MARK_NAME', 'Mark'),
     'vijay_email' => env('VIJAY_EMAIL', 'vijay@headfordtechnology.biz'),
