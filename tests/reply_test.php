@@ -40,9 +40,19 @@ Carbon::setTestNow(Carbon::now()->addMinutes(11)); CarbonImmutable::setTestNow(C
 $before = count($g->sent);
 ok($re->sendHandoffs() === 1, 'handoff gaya');
 $h = $g->sent[$before]['raw'] ?? '';
-ok(str_contains($h, 'Cc: mark@headfordtechnology.biz') && str_contains($h, 'Our expert Mark will be in touch shortly') && str_contains($h, 'Lead #1') && $g->sent[$before]['threadId'] === $leads['yes']->thread_id, 'handoff: Mark CC, usi thread, Lead #1');
+ok(str_contains($h, 'Cc: vijay@headfordtechnology.biz') && str_contains($h, 'Our expert Vijay will be in touch shortly') && ! str_contains($h, 'Mark') && str_contains($h, 'Lead #1') && $g->sent[$before]['threadId'] === $leads['yes']->thread_id, 'handoff: Lead #1 (odd) = Vijay CC, usi thread');
 ok($re->sendHandoffs() === 0, 'handoff dobara nahi');
 ok(Event::where('type', 'positive')->count() === 1, 'PC ke liye positive event');
+$pd = json_decode(Event::where('type', 'positive')->value('detail'), true);
+ok($pd['consultant'] === 'vijay' && array_key_exists('first_name', $pd) && ! empty($pd['cold_email']) && ! empty($pd['subject']) && ! empty($pd['website']), 'positive event mein Sales ke liye naam/website/cold email');
+// "haath se dekho" wala aap Positive karo = Lead #2 (even) = Mark
+$re->decide(Reply::where('gmail_id', 'r7')->first(), 'INTERESTED');
+ok(Lead::where('domain', 'hmm.com')->value('lead_no') === 2, 'doosra positive = Lead #2');
+Carbon::setTestNow(Carbon::now()->addMinutes(11)); CarbonImmutable::setTestNow(Carbon::now());
+$before = count($g->sent);
+ok($re->sendHandoffs() === 1, 'Lead #2 handoff gaya');
+$h = $g->sent[$before]['raw'] ?? '';
+ok(str_contains($h, 'Cc: mark@headfordtechnology.biz') && str_contains($h, 'Our expert Mark will be in touch shortly') && str_contains($h, 'Lead #2'), 'handoff: Lead #2 (even) = Mark CC');
 // dobara poll = kuch naya nahi
 ok(array_sum($re->pollAll()) === 0, 'dobara padhne par wahi mail dobara nahi');
 // bounce guard: 30 sent, 2 bounces = ~6.7% -> pause

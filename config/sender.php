@@ -10,6 +10,12 @@ return [
     'report_email' => env('REPORT_EMAIL', 'jiten.headford@gmail.com'),
     'mark_email' => env('MARK_EMAIL', 'mark@headfordtechnology.biz'),
     'mark_name' => env('MARK_NAME', 'Mark'),
+    'vijay_email' => env('VIJAY_EMAIL', 'vijay@headfordtechnology.biz'),
+    'vijay_name' => env('VIJAY_NAME', 'Vijay'),
+    // Positive lead ka number odd = Vijay, even = Mark (Sales Manager bhi yahi niyam maanta hai)
+    'odd_owner' => env('ODD_OWNER', 'vijay'),
+    'even_owner' => env('EVEN_OWNER', 'mark'),
+    'sales_api_token' => env('SALES_API_TOKEN'),            // Sales Manager sirf /api/sync padhta hai (alag token)
 
     // Lead ke APNE local time par (East = New York, West = Los Angeles), Mon-Fri
     'window_from' => env('SEND_WINDOW_FROM', '08:00'),

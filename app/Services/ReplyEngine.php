@@ -206,10 +206,13 @@ class ReplyEngine
             $lead->refresh();
             $lead->update(['status' => 'positive']);
             [$lo, $hi] = config('sender.handoff_delay_min');
-            $r->update(['action' => $r->action ?: 'POSITIVE - Mark ko handoff', 'handoff_at' => null]);
+            [$ckey, $cname] = self::consultantFor($lead->lead_no);
+            $r->update(['action' => $r->action ?: "POSITIVE - $cname ko handoff", 'handoff_at' => null]);
             Cache::put('handoff_due:'.$r->id, now()->addMinutes(random_int($lo, $hi))->timestamp, now()->addDays(3));
             Event::log($dom, 'positive', ['lead_no' => $lead->lead_no, 'class' => $class, 'summary' => $r->summary, 'reply' => mb_substr((string) $r->body, 0, 4000),
-                'from' => $r->from_email, 'account' => Account::find($r->account_id)?->email, 'thread' => $r->thread_id, 'reply_id' => $r->id]);
+                'from' => $r->from_email, 'account' => Account::find($r->account_id)?->email, 'thread' => $r->thread_id, 'reply_id' => $r->id,
+                'consultant' => $ckey, 'first_name' => $lead->first_name, 'company' => $lead->company, 'website' => $lead->website ?: $lead->domain,
+                'subject' => $r->subject ?: $lead->subject, 'cold_email' => mb_substr((string) $lead->body1, 0, 4000)]);
 
             return;
         }
@@ -234,7 +237,14 @@ class ReplyEngine
         Event::log($dom, 'reply', ['class' => $class, 'summary' => $r->summary, 'reply' => mb_substr((string) $r->body, 0, 4000), 'from' => $r->from_email]);
     }
 
-    /** Positive lead ko 3-10 minute baad usi thread mein jawab: "our expert Mark will be in touch shortly" + Mark CC */
+    /** Lead number odd = Vijay, even = Mark: ['key', 'naam', 'email'] */
+    public static function consultantFor(?int $leadNo): array
+    {
+        $key = $leadNo && $leadNo % 2 === 1 ? config('sender.odd_owner') : config('sender.even_owner');
+        return [$key, (string) config("sender.{$key}_name"), (string) config("sender.{$key}_email")];
+    }
+
+    /** Positive lead ko 3-10 minute baad usi thread mein jawab: "our expert Vijay/Mark will be in touch shortly" + unhe CC */
     public function sendHandoffs(): int
     {
         $n = 0;
@@ -257,18 +267,18 @@ class ReplyEngine
                 continue; // pehle hi gaya
             }
             $first = trim((string) $lead->first_name) ?: 'there';
-            $mark = config('sender.mark_name');
-            $body = "Hi $first,\n\nThanks for getting back to me. Our expert $mark will be in touch shortly - I've copied $mark here so you have his direct email.\n\nReference: Lead #{$lead->lead_no}\n\n".Signature::for($a);
+            [, $cname, $cemail] = self::consultantFor($lead->lead_no);
+            $body = "Hi $first,\n\nThanks for getting back to me. Our expert $cname will be in touch shortly - I've copied $cname here so you have his direct email.\n\nReference: Lead #{$lead->lead_no}\n\n".Signature::for($a);
             try {
                 $orig = $this->gmail->get($a->email, $r->gmail_id, 'metadata');
                 $inReply = GmailClient::header($orig, 'Message-ID');
-                $raw = Mime::build(['from' => $a->email, 'from_name' => $a->from_name, 'to' => $r->from_email ?: $lead->email, 'cc' => config('sender.mark_email'),
+                $raw = Mime::build(['from' => $a->email, 'from_name' => $a->from_name, 'to' => $r->from_email ?: $lead->email, 'cc' => $cemail,
                     'subject' => 'Re: '.preg_replace('/^(re:\s*)+/i', '', (string) ($r->subject ?: $lead->subject)), 'body' => $body, 'msgid' => $msgid,
                     'in_reply_to' => $inReply, 'references' => trim($lead->first_msgid.' '.$inReply)]);
                 $res = $this->gmail->send($a->email, $raw, $r->thread_id);
                 $send->update(['status' => 'sent', 'gmail_id' => $res['id'] ?? null, 'thread_id' => $res['threadId'] ?? null, 'sent_at' => now()]);
-                $r->update(['handoff_at' => now(), 'action' => 'POSITIVE - handoff gaya (Mark CC)']);
-                Event::log($lead->domain, 'handoff', ['lead_no' => $lead->lead_no, 'cc' => config('sender.mark_email')]);
+                $r->update(['handoff_at' => now(), 'action' => "POSITIVE - handoff gaya ($cname CC)"]);
+                Event::log($lead->domain, 'handoff', ['lead_no' => $lead->lead_no, 'cc' => $cemail]);
                 $n++;
             } catch (Throwable $e) {
                 $send->delete();

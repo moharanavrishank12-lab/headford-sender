@@ -9,8 +9,13 @@ class ApiToken
 {
     public function handle(Request $request, Closure $next)
     {
+        $given = (string) $request->bearerToken();
         $t = (string) config('sender.api_token');
-        if (strlen($t) < 20 || ! hash_equals($t, (string) $request->bearerToken())) {
+        $pc = strlen($t) >= 20 && hash_equals($t, $given);
+        // Sales Manager ka alag token: sirf GET /api/sync (padhna), aur kuch nahi
+        $st = (string) config('sender.sales_api_token');
+        $sales = ! $pc && strlen($st) >= 20 && hash_equals($st, $given) && $request->isMethod('GET') && $request->is('api/sync');
+        if (! $pc && ! $sales) {
             return response()->json(['error' => 'unauthorized'], 401);
         }
 

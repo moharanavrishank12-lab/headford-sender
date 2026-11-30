@@ -54,4 +54,10 @@ ok($h2['scheduler_ok'] === false, 'health: 30-min purana tick = scheduler band')
 $bk = $call('GET', '/api/backup/latest');
 ok($bk->getStatusCode() === 200, 'backup/latest: 200 (backup bana ke bheja)');
 
+// Sales Manager ka alag token: sirf /api/sync padh sakta hai
+config(['sender.sales_api_token' => str_repeat('s', 32)]);
+$sc = fn ($m, $uri) => $kernel->handle(Request::create($uri, $m, [], [], [], ['HTTP_AUTHORIZATION' => 'Bearer '.str_repeat('s', 32), 'HTTP_ACCEPT' => 'application/json', 'CONTENT_TYPE' => 'application/json'], '{}'));
+ok($sc('GET', '/api/sync?since=0')->getStatusCode() === 200, 'Sales token: /api/sync padh sakta');
+ok($sc('POST', '/api/leads')->getStatusCode() === 401, 'Sales token: leads nahi daal sakta');
+ok($sc('GET', '/api/ping')->getStatusCode() === 401, 'Sales token: baaki API band');
 done();
