@@ -15,4 +15,8 @@ ok(count($g->sent) === 1, 'wahi dikkat dobara: dobara email nahi');
 ok(Alerts::fromEmail() === 'jiten@headfordcommerce.com', 'roz ki report bhi jiten@ se');
 $g->failNext = 'Google down'; Alerts::raise('a3', 'teesri');
 ok(isset(Alerts::all()['a3']), 'email fail ho to bhi alert dashboard par');
+$real = new App\Services\GmailClient();
+config(['sender.report_from' => 'jiten@headfordcommerce.com']);
+try { $real->token('random@headfordcommerce.com'); ok(false, 'x'); } catch (Throwable $e) { ok(str_contains($e->getMessage(), 'sending list'), 'list se bahar ki ID: access mana'); }
+try { $real->token('jiten@headfordcommerce.com'); ok(true, 'REPORT_FROM ID guard se paar'); } catch (Throwable $e) { ok(! str_contains($e->getMessage(), 'sending list'), 'REPORT_FROM ID guard se paar (aage sirf Google ki chaabi chahiye)'); }
 done();

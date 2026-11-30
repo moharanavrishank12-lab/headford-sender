@@ -35,6 +35,11 @@ class GmailClient
 
     private function allowed(string $user): void
     {
+        // Report/alert wali ID (REPORT_FROM) bhi chalegi - sirf usse bhejne ke liye; uska inbox kabhi padha nahi jaata (polling sirf cold IDs ki)
+        $rf = strtolower(trim((string) config('sender.report_from')));
+        if ($rf !== '' && strtolower($user) === $rf) {
+            return;
+        }
         if (! Account::where('email', strtolower($user))->exists()) {
             throw new RuntimeException("$user sending list mein nahi hai - access mana");
         }
