@@ -74,12 +74,18 @@ class GmailClient
         });
     }
 
-    private function req(string $user, string $method, string $path, array $data = [], array $query = [])
+    private function req(string $user, string $method, string $path, array $data = [], array $query = [], bool $retried = false)
     {
         $r = Http::withToken($this->token($user))->timeout(60)->retry(2, 2000, throw: false)
             ->{$method}(self::BASE.$path.($query ? '?'.http_build_query($query) : ''), $data ?: null);
         if ($r->status() === 401) {
             Cache::forget('gtok:'.strtolower($user));
+            // Token baasi/transient 401 - ek baar fresh token le kar dobara. (401 pe Google request process hi nahi karta, isliye send double nahi hoga.)
+            if (! $retried) {
+                usleep(300000);
+
+                return $this->req($user, $method, $path, $data, $query, true);
+            }
         }
         if (! $r->successful()) {
             throw new RuntimeException("Gmail $method $path ($user): HTTP {$r->status()} ".substr($r->body(), 0, 300));
